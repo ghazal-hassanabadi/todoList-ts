@@ -1,4 +1,4 @@
-import { countActive, visibleTodos } from "./todos";
+import { countActive, visibleTodos } from "./todos.js";
 import type { Filter, State, Todo } from "./types";
 
 const emptyMessages: Record<Filter, string> = {

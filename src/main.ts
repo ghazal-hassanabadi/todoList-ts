@@ -1,10 +1,9 @@
-import "./style.css";
-import { getElement, render, renderTheme } from "./render";
-import { load, loadTheme, save, saveTheme } from "./storage";
-import { addTodo, editTodo, removeTodo, togglePending, toggleTodo } from "./todos";
+import { getElement, render } from "./render.js";
+import { load, save } from "./storage.js";
+import { addTodo, removeTodo, toggleTodo } from "./todos.js";
 import type { Filter, State, Todo } from "./types";
 
-let state: State = { todos: load(), filter: "all", editingId: null };
+let state: State = { todos: load(), filter: "all" };
 
 const form = getElement<HTMLFormElement>("#form");
 const input = getElement<HTMLInputElement>("#text");
@@ -12,30 +11,18 @@ const error = getElement<HTMLParagraphElement>("#error");
 const list = getElement<HTMLUListElement>("#list");
 const filters = getElement<HTMLElement>("#filters");
 
-const themes = getElement<HTMLDivElement>("#themes");
-
-function update(changes: Partial<State>): void {
-  state = { ...state, ...changes };
-  render(state);
-}
-
 function setTodos(todos: Todo[]): void {
+  state = { ...state, todos };
   save(todos);
-  update({ todos, editingId: null });
+  render(state);
 }
 
 function isFilter(value: string | undefined): value is Filter {
   return value === "all" || value === "active" || value === "done";
 }
 
-function focusInItem(id: string, selector: string): void {
-  list.querySelector<HTMLElement>(`li[data-id="${CSS.escape(id)}"] ${selector}`)?.focus();
-}
-
-function finishEdit(field: HTMLInputElement): void {
-  const id = field.closest("li")?.dataset.id;
-  if (id === undefined || id !== state.editingId) return;
-  setTodos(editTodo(state.todos, id, field.value));
+function getItemId(target: Element): string | undefined {
+  return target.closest("li")?.dataset.id;
 }
 
 form.addEventListener("submit", (event: SubmitEvent): void => {
@@ -50,54 +37,29 @@ form.addEventListener("submit", (event: SubmitEvent): void => {
   input.focus();
 });
 
+// delegation: یک شنونده روی کل لیست
 list.addEventListener("change", (event: Event): void => {
-  const target = event.target;
-  if (!(target instanceof HTMLInputElement) || !target.matches(".check")) return;
-  const id = target.closest("li")?.dataset.id;
+  if (!(event.target instanceof HTMLInputElement)) return;
+  const id = getItemId(event.target);
   if (id === undefined) return;
   setTodos(toggleTodo(state.todos, id));
-  focusInItem(id, ".check");
+  // بعد از رندر دوباره، فوکوس را برمی‌گردانیم
+  list.querySelector<HTMLInputElement>(`li[data-id="${CSS.escape(id)}"] input`)?.focus();
 });
 
-// delegation: یک شنونده برای همه‌ی دکمه‌های لیست
 list.addEventListener("click", (event: MouseEvent): void => {
   if (!(event.target instanceof Element)) return;
-  const button = event.target.closest<HTMLButtonElement>("[data-action]");
-  const id = button?.closest("li")?.dataset.id;
-  if (!button || id === undefined) return;
-
-  if (button.dataset.action === "delete") setTodos(removeTodo(state.todos, id));
-  if (button.dataset.action === "status") setTodos(togglePending(state.todos, id));
-  if (button.dataset.action === "edit") {
-    if (state.editingId === id) {
-      const field = button.closest("li")?.querySelector<HTMLInputElement>(".item__input");
-      if (field) finishEdit(field);
-      return;
-    }
-    update({ editingId: id });
-    focusInItem(id, ".item__input");
-  }
-});
-
-list.addEventListener("keydown", (event: KeyboardEvent): void => {
-  if (!(event.target instanceof HTMLInputElement) || !event.target.matches(".item__input")) return;
-  if (event.key === "Enter") finishEdit(event.target);
-  if (event.key === "Escape") update({ editingId: null });
+  if (!event.target.closest(".item__remove")) return;
+  const id = getItemId(event.target);
+  if (id !== undefined) setTodos(removeTodo(state.todos, id));
 });
 
 filters.addEventListener("click", (event: MouseEvent): void => {
-  if (!(event.target instanceof Element)) return;
-  const filter = event.target.closest("button")?.dataset.filter;
-  if (isFilter(filter)) update({ filter, editingId: null });
+  if (!(event.target instanceof HTMLButtonElement)) return;
+  const filter = event.target.dataset.filter;
+  if (!isFilter(filter)) return;
+  state = { ...state, filter };
+  render(state);
 });
 
-themes.addEventListener("click", (event: MouseEvent): void => {
-  if (!(event.target instanceof Element)) return;
-  const value = event.target.closest("button")?.dataset.themeValue;
-  if (value !== "light" && value !== "dark") return;
-  saveTheme(value);
-  renderTheme(value);
-});
-
-renderTheme(loadTheme());
 render(state);
