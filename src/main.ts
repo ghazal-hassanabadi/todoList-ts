@@ -1,6 +1,6 @@
 import { getElement, render } from "./render.js";
 import { load, save } from "./storage.js";
-import { addTodo, removeTodo, toggleTodo } from "./todos.js";
+import { addTodo, editTodo, removeTodo, toggleProgress, toggleTodo } from "./todos.js";
 import type { Filter, State, Todo } from "./types";
 
 let state: State = { todos: load(), filter: "all" };
@@ -49,14 +49,24 @@ list.addEventListener("change", (event: Event): void => {
 
 list.addEventListener("click", (event: MouseEvent): void => {
   if (!(event.target instanceof Element)) return;
-  if (!event.target.closest(".item__remove")) return;
+  const button = event.target.closest("button");
   const id = getItemId(event.target);
-  if (id !== undefined) setTodos(removeTodo(state.todos, id));
+  if (!button || id === undefined) return;
+
+  if (button.matches(".item__remove")) {
+    setTodos(removeTodo(state.todos, id));
+  } else if (button.matches(".item__status")) {
+    setTodos(toggleProgress(state.todos, id));
+  } else if (button.matches(".item__edit")) {
+    const current = state.todos.find((t) => t.id === id);
+    const text = window.prompt("Edit task", current?.text);
+    if (text !== null) setTodos(editTodo(state.todos, id, text));
+  }
 });
 
 filters.addEventListener("click", (event: MouseEvent): void => {
-  if (!(event.target instanceof HTMLButtonElement)) return;
-  const filter = event.target.dataset.filter;
+  if (!(event.target instanceof Element)) return;
+  const filter = event.target.closest("button")?.dataset.filter;
   if (!isFilter(filter)) return;
   state = { ...state, filter };
   render(state);
