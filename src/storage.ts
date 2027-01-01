@@ -29,6 +29,6 @@ export function save(todos: Todo[]): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(todos));
   } catch (error: unknown) {
-    console.error("ذخیره‌سازی ناموفق بود:", error);
+    console.error("Failed to save:", error);
   }
 }

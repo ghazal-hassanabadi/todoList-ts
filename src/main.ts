@@ -29,7 +29,7 @@ function getItemId(target: Element): string | undefined {
 form.addEventListener("submit", (event: SubmitEvent): void => {
   event.preventDefault();
   if (input.value.trim() === "") {
-    error.textContent = "متن کار را بنویس.";
+    error.textContent = " Please enter a task.";
     return;
   }
   setTodos(addTodo(state.todos, input.value));

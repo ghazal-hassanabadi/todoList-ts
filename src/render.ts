@@ -2,14 +2,14 @@ import { countActive, visibleTodos } from "./todos";
 import type { Filter, State, Todo } from "./types";
 
 const emptyMessages: Record<Filter, string> = {
-  all: "هنوز کاری ننوشته‌ای. اولین کار را بالا اضافه کن.",
-  active: "کاری باقی نمانده است.",
-  done: "هنوز کاری را تمام نکرده‌ای.",
+  all: "No tasks yet. Add your first one above.",
+  active: "Nothing left to do.",
+  done: "No completed tasks yet.",
 };
 
 export function getElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
-  if (!element) throw new Error(`${selector} پیدا نشد`);
+  if (!element) throw new Error(`${selector} not found`);
   return element;
 }
 
@@ -36,8 +36,8 @@ function createItem(todo: Todo): HTMLLIElement {
   const remove = document.createElement("button");
   remove.type = "button";
   remove.className = "item__remove";
-  remove.textContent = "حذف";
-  remove.setAttribute("aria-label", `حذف ${todo.text}`);
+  remove.textContent = "Delete";
+  remove.setAttribute("aria-label",  `Delete ${todo.text}`);
 
   label.append(checkbox, text);
   li.append(label, remove);
@@ -49,7 +49,7 @@ export function render(state: State): void {
   list.replaceChildren(...visible.map(createItem));
 
   const active = countActive(state.todos);
-  counter.textContent = `${active.toLocaleString("fa-IR")} کار باقی‌مانده`;
+  counter.textContent = `${active} ${active === 1 ? "task" : "tasks"} left`;
 
   empty.hidden = visible.length > 0;
   empty.textContent = emptyMessages[state.filter];
